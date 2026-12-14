@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hello world</title>
+<meta name="claude:search" content="An interactive Hello World page where thousands of glowing particles assemble into the words Hello, world on a bold cobalt field. Move the pointer or a finger to scatter them, switch between greetings in a dozen languages, or type your own message and watch the swarm re-form. A playful, generative take on the classic first program, like a particle text demo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;800&family=Inter:wght@400;600&family=Noto+Sans+JP:wght@800&family=Noto+Sans+Devanagari:wght@800&family=Noto+Sans+Arabic:wght@800family=Noto+Sans+Arabic:wght@800&family=Noto+Sans+KR:wght@800&family=Noto+Sans+Sinhala:wght@800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1532e0;--deep:#0b1c9c;--ink:#fff;--soft:#c9d3ff;--acc:#e6ff3d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow:hidden;display:grid;grid-template-rows:auto 1fr auto}
+header,footer{padding:16px max(4vw,16px);display:flex;align-items:center;gap:16px;flex-wrap:wrap;position:relative;z-index:2}
+header{justify-content:space-between}
+.logo{color:inherit;text-decoration:none;font:800 18px/1 Unbounded,sans-serif;display:flex;align-items:center;gap:10px}
+.logo i{width:14px;height:14px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 4px rgba(230,255,61,.25)}
+.stat{font-size:14px;color:var(--soft)}
+.stat b{color:var(--acc);font-weight:600}
+main{position:relative}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.hint{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:14px;color:var(--soft);pointer-events:none}
+footer{background:var(--deep);flex-direction:column;align-items:stretch;gap:12px}
+.langs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-block:2px}
+.langs::-webkit-scrollbar{display:none}
+button,input{font:inherit;color:inherit}
+.langs button{flex:none;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid rgba(255,255,255,.28);background:transparent;cursor:pointer;font-size:15px;white-space:nowrap}
+.langs button[aria-pressed=true]{background:var(--acc);color:#0b1c9c;border-color:var(--acc);font-weight:600}
+form{display:flex;gap:8px;flex-wrap:wrap}
+input{flex:1 1 220px;min-height:48px;padding:0 16px;font-size:16px;border-radius:12px;border:1.5px solid rgba(255,255,255,.28);background:rgba(255,255,255,.08)}
+input::placeholder{color:var(--soft)}
+form button{min-height:48px;padding:0 20px;border-radius:12px;border:0;cursor:pointer;font-weight:600}
+#go{background:var(--acc);color:#0b1c9c}
+#boom{background:#fff;color:#0b1c9c}
+#auto{background:transparent;border:1.5px solid rgba(255,255,255,.28)}
+#auto[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media(max-width:520px){.stat{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="../" aria-label="Back to gend.life"><i></i>hello.world</a>
+  <div class="stat"><b id="count">0</b> particles · <span id="name">English</span></div>
+</header>
+<main>
+  <canvas id="c" aria-label="Particles forming a greeting"></canvas>
+  <div class="hint">Drag across the words to scatter them</div>
+</main>
+<footer>
+  <div class="langs" id="langs" role="group" aria-label="Language"></div>
+  <form id="f">
+    <input id="msg" maxlength="24" placeholder="Type your own greeting" autocomplete="off" aria-label="Your greeting">
+    <button id="go" type="submit">Form it</button>
+    <button id="boom" type="button">Scatter</button>
+    <button id="auto" type="button" aria-pressed="true">Auto tour</button>
+  </form>
+</footer>
+<script>
+{
+const L=[
+ ['English','Hello, world'],['Español','Hola, mundo'],['Français','Bonjour, monde'],
+ ['日本語','こんにちは世界'],['Deutsch','Hallo, Welt'],['हिन्दी','नमस्ते दुनिया'],
+ ['Português','Olá, mundo'],['العربية','مرحبا بالعالم'],['Italiano','Ciao, mondo'],
+ ['Kiswahili','Habari, dunia'],['한국어','안녕, 세상'],['සිංහල','හෙලෝ ලෝකය']
+];
+const cv=document.getElementById('c'),x=cv.getContext('2d');
+const langs=document.getElementById('langs'),nameEl=document.getElementById('name'),countEl=document.getElementById('count');
+const autoBtn=document.getElementById('auto');
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let W=0,H=0,dpr=1,P=[],cur=0,text=L[0][1],ptr={x:-1e4,y:-1e4,on:false},tour=!still,timer;
+
+langs.innerHTML=L.map((l,i)=>`<button type="button" data-i="${i}" aria-pressed="${i===0}">${l[0]}</button>`).join('');
+
+function targets(str){
+  const o=document.createElement('canvas'),g=o.getContext('2d');
+  o.width=W;o.height=H;
+  let fs=Math.min(H*.36,220);
+  const fam='800 FS Unbounded,"Noto Sans JP","Noto Sans Devanagari","Noto Sans Arabic","Noto Sans KR","Noto Sans Sinhala",system-ui,sans-serif';
+  const words=str.split(/(?<=,)\s|\s(?=\S{6,})/);
+  const lines=(W<700||H>W*.9)&&str.length>9&&words.length>1?words:[str];
+  g.font=fam.replace('FS',fs+'px');
+  const widest=Math.max(...lines.map(l=>g.measureText(l).width));
+  fs=Math.max(24,Math.min(fs,fs*(W*.88)/widest,H*.8/lines.length/1.1));
+  g.font=fam.replace('FS',fs+'px');
+  g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';
+  lines.forEach((l,i)=>g.fillText(l,W/2,H/2+(i-(lines.length-1)/2)*fs*1.1));
+  const d=g.getImageData(0,0,W,H).data,pts=[];
+  const step=Math.max(2,Math.round(Math.sqrt(W*H/9000)*.55));
+  for(let y=0;y<H;y+=step)for(let xx=0;xx<W;xx+=step)if(d[(y*W+xx)*4+3]>128)pts.push([xx,y]);
+  for(let i=pts.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[pts[i],pts[j]]=[pts[j],pts[i]]}
+  return pts;
+}
+
+function form(str){
+  text=str;
+  const t=targets(str);
+  while(P.length<t.length)P.push({x:Math.random()*W,y:Math.random()*H,vx:0,vy:0,tx:0,ty:0,s:Math.random(),free:false});
+  P.forEach((p,i)=>{
+    if(i<t.length){p.tx=t[i][0];p.ty=t[i][1];p.free=false}
+    else{p.free=true;p.tx=Math.random()*W;p.ty=Math.random()*H}
+    if(still){p.x=p.tx;p.y=p.ty}
+  });
+  P=P.filter((p,i)=>i<t.length||i<t.length+400);
+  countEl.textContent=t.length.toLocaleString();
+}
+
+function size(){
+  const r=cv.getBoundingClientRect();
+  dpr=Math.min(devicePixelRatio||1,2);W=Math.round(r.width);H=Math.round(r.height);
+  cv.width=W*dpr;cv.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);
+  form(text);if(still)draw();
+}
+
+function draw(){
+  x.fillStyle=still?'#1532e0':'rgba(21,50,224,.32)';
+  x.fillRect(0,0,W,H);
+  const R=Math.max(70,Math.min(W,H)*.14);
+  for(const p of P){
+    if(!still){
+      const dx=p.x-ptr.x,dy=p.y-ptr.y,d2=dx*dx+dy*dy;
+      if(d2<R*R){const d=Math.sqrt(d2)||1,f=(1-d/R)*6;p.vx+=dx/d*f;p.vy+=dy/d*f}
+      p.vx+=(p.tx-p.x)*(p.free?.002:.045);p.vy+=(p.ty-p.y)*(p.free?.002:.045);
+      p.vx*=.86;p.vy*=.86;p.x+=p.vx;p.y+=p.vy;
+    }
+    const sp=Math.min(1,Math.hypot(p.vx,p.vy)/8);
+    x.fillStyle=p.free?'rgba(201,211,255,.35)':sp>.25?'#e6ff3d':'#fff';
+    const s=p.free?1.2:1.4+p.s*1.2;
+    x.fillRect(p.x-s/2,p.y-s/2,s,s);
+  }
+  if(!still)requestAnimationFrame(draw);
+}
+
+function pick(i){
+  cur=i;
+  langs.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+  langs.children[i].scrollIntoView({block:'nearest',inline:'center',behavior:still?'auto':'smooth'});
+  nameEl.textContent=L[i][0];form(L[i][1]);
+}
+function setTour(on){
+  tour=on;autoBtn.setAttribute('aria-pressed',on);clearInterval(timer);
+  if(on)timer=setInterval(()=>pick((cur+1)%L.length),4200);
+}
+function scatter(){P.forEach(p=>{const a=Math.random()*6.283,v=20+Math.random()*30;p.vx+=Math.cos(a)*v;p.vy+=Math.sin(a)*v})}
+
+langs.addEventListener('click',e=>{const b=e.target.closest('button');if(b){setTour(false);pick(+b.dataset.i)}});
+document.getElementById('f').addEventListener('submit',e=>{
+  e.preventDefault();const v=document.getElementById('msg').value.trim();if(!v)return;
+  setTour(false);langs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',false));
+  nameEl.textContent='Your words';form(v);
+});
+document.getElementById('boom').addEventListener('click',scatter);
+autoBtn.addEventListener('click',()=>setTour(!tour));
+const mv=e=>{const r=cv.getBoundingClientRect();ptr.x=e.clientX-r.left;ptr.y=e.clientY-r.top};
+cv.addEventListener('pointermove',mv);cv.addEventListener('pointerdown',mv);
+cv.addEventListener('pointerleave',()=>{ptr.x=ptr.y=-1e4});
+cv.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')ptr.x=ptr.y=-1e4});
+cv.addEventListener('dblclick',scatter);
+const ro=new ResizeObserver(size);
+
+Promise.race([
+  Promise.all(['800 40px Unbounded','800 40px "Noto Sans JP"','800 40px "Noto Sans Devanagari"','800 40px "Noto Sans Arabic"','800 40px "Noto Sans KR"','800 40px "Noto Sans Sinhala"'].map(f=>document.fonts.load(f,'Hello こんにちは नमस्ते مرحبا 안녕 හෙලෝ'))),
+  new Promise(r=>setTimeout(r,2500))
+]).catch(()=>{}).then(()=>{
+  ro.observe(cv);
+  if(!still){draw()}
+  setTour(tour);
+});
+}
+</script>
+</body>
+</html>

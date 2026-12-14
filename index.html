@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>gend.life</title>
+<meta name="description" content="gend.life: a playground of small apps and experiments.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1532e0;--deep:#0b1c9c;--ink:#fff;--soft:#c9d3ff;--acc:#e6ff3d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font:17px/1.55 Inter,system-ui,sans-serif;display:flex;flex-direction:column;min-height:100vh;overflow-x:clip}
+.band{padding:clamp(28px,5vw,72px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+nav{display:flex;align-items:center;gap:10px;font:800 18px/1 Unbounded,sans-serif;padding:20px max(5vw,16px)}
+nav i{width:14px;height:14px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 4px rgba(230,255,61,.25)}
+h1{font:800 clamp(44px,9vw,120px)/1 Unbounded,sans-serif;margin:0 0 20px;letter-spacing:-.02em}
+.lead{max-width:34em;color:var(--soft);margin:0;font-size:clamp(17px,2vw,20px)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:20px}
+h2{font:500 22px/1.2 Unbounded,sans-serif;margin:0 0 24px}
+.card{display:flex;flex-direction:column;gap:8px;padding:24px;border-radius:20px;background:var(--bg);color:inherit;text-decoration:none;min-height:200px;transition:transform .2s}
+.card:hover{transform:translateY(-4px)}
+.card b{font:800 26px/1.1 Unbounded,sans-serif}
+.card span{color:var(--soft)}
+.card em{margin-top:auto;font-style:normal;font-weight:600;color:var(--acc)}
+.soon{background:transparent;border:1.5px dashed rgba(255,255,255,.3);pointer-events:none}
+.soon em{color:var(--soft)}
+.dots{display:flex;gap:6px;flex-wrap:wrap}
+.dots i{width:7px;height:7px;background:#fff;border-radius:1px}
+.dots i:nth-child(5n){background:var(--acc)}
+.list{background:var(--deep);flex:1}
+footer{background:var(--deep);color:var(--soft);font-size:14px;padding:20px max(5vw,16px);border-top:1px solid rgba(255,255,255,.12)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.card{transition:none}}
+</style>
+</head>
+<body>
+<nav><i></i>gend.life</nav>
+<header class="band"><div class="wrap">
+  <h1>A playground<br>for things I build.</h1>
+  <p class="lead">Small apps, experiments and ideas, published as they're made.</p>
+</div></header>
+<main class="band list"><div class="wrap">
+  <h2>Projects</h2>
+  <div class="grid" id="grid"></div>
+</div></main>
+<footer><div class="wrap">© <span id="yr"></span> gend.life</div></footer>
+<script>
+{
+const projects=[
+  {href:'hello/',title:'Hello, world',text:'Thousands of particles form a greeting in twelve languages. Drag to scatter them.'}
+];
+document.getElementById('grid').innerHTML=projects.map(p=>`<a class="card" href="${p.href}"><div class="dots">${'<i></i>'.repeat(14)}</div><b>${p.title}</b><span>${p.text}</span><em>Open →</em></a>`).join('')+
+  `<div class="card soon"><b>Next build</b><span>Something new is on the way.</span><em>Coming soon</em></div>`;
+document.getElementById('yr').textContent=new Date().getFullYear();
+}
+</script>
+</body>
+</html>
